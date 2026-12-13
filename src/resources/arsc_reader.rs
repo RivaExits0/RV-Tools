@@ -103,8 +103,10 @@ fn decode_fixed_name(data: &[u8], off: usize, units: usize) -> Result<String> {
         ));
     }
     let vals: Vec<u16> = data[off..end]
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_le_bytes(*c))
         .collect();
     let stop = vals.iter().position(|u| *u == 0).unwrap_or(vals.len());
     Ok(String::from_utf16_lossy(&vals[..stop]))

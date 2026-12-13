@@ -1393,19 +1393,19 @@ pub fn build_dex(files: &[SmaliFile]) -> Result<Vec<u8>> {
             class_set_offs.insert(*ci, o);
         }
         let class = &classes[*ci];
-        for fi in 0..class.fields.len() {
+        for (fi, _) in class.fields.iter().enumerate() {
             if let Some(offs) = field_item_offs.get(&(*ci, fi)) {
                 let o = make_set_from_offs(offs, &mut cursor, &mut ann_sets_in_order);
                 field_set_offs.insert((*ci, fi), o);
             }
         }
-        for mi in 0..class.methods.len() {
+        for (mi, method) in class.methods.iter().enumerate() {
             if let Some(offs) = method_item_offs.get(&(*ci, mi)) {
                 let o = make_set_from_offs(offs, &mut cursor, &mut ann_sets_in_order);
                 method_set_offs.insert((*ci, mi), o);
             }
-            let aligned = aligned_param_annotations(&class.methods[mi]);
-            for pi in 0..aligned.len() {
+            let aligned = aligned_param_annotations(method);
+            for (pi, _) in aligned.iter().enumerate() {
                 if let Some(offs) = param_item_offs.get(&(*ci, mi, pi)) {
                     let o = make_set_from_offs(offs, &mut cursor, &mut ann_sets_in_order);
                     param_set_offs.insert((*ci, mi, pi), o);

@@ -116,9 +116,9 @@ impl Huffman {
         counts[0] = 0;
         // Check over-subscription.
         let mut left: i32 = 1;
-        for len in 1..16 {
+        for &count in counts.iter().skip(1) {
             left <<= 1;
-            left -= counts[len] as i32;
+            left -= count as i32;
             if left < 0 {
                 return Err(RvError::invalid_data(
                     "deflate code lengths over-subscribed",
@@ -267,17 +267,17 @@ pub fn inflate_with_limit(data: &[u8], limit: usize) -> Result<Vec<u8>> {
             }
             1 => {
                 let mut lit_lengths = vec![0u8; 288];
-                for i in 0..144 {
-                    lit_lengths[i] = 8;
+                for item in lit_lengths.iter_mut().take(144) {
+                    *item = 8;
                 }
-                for i in 144..256 {
-                    lit_lengths[i] = 9;
+                for item in lit_lengths.iter_mut().take(256).skip(144) {
+                    *item = 9;
                 }
-                for i in 256..280 {
-                    lit_lengths[i] = 7;
+                for item in lit_lengths.iter_mut().take(280).skip(256) {
+                    *item = 7;
                 }
-                for i in 280..288 {
-                    lit_lengths[i] = 8;
+                for item in lit_lengths.iter_mut().skip(280) {
+                    *item = 8;
                 }
                 let lit = Huffman::build(&lit_lengths)?;
                 let dist = Huffman::build(&[5u8; 30])?;

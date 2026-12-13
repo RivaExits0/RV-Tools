@@ -745,9 +745,7 @@ pub fn assemble_with_labels(
                 out.extend(units);
             }
             BodyItem::Payload(p) => {
-                for _ in 0..pad_before[idx] {
-                    out.push(0x0000);
-                }
+                out.extend(std::iter::repeat_n(0x0000, pad_before[idx]));
                 let units = enc.encode_payload(p, item_addrs[idx])?;
                 out.extend(units);
             }

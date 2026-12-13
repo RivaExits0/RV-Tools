@@ -20,3 +20,7 @@ jobs:
         run: cargo build --all-targets
       - name: Test
         run: cargo test --all-targets
+      - name: Strict Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Release test
+        run: cargo test --release --all-targets

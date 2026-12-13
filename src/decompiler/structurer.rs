@@ -423,15 +423,14 @@ impl<'a> Structurer<'a> {
                         }
                     }
                     out.extend(decls);
-                    let (mut then_body, then_last) = if Some(then_id) == merge {
-                        (Vec::new(), bid)
-                    } else if then_id >= self.blocks.len() {
-                        (Vec::new(), bid)
-                    } else {
-                        let r = self.structure_from(then_id, merge);
-                        let l = r.last.unwrap_or(then_id);
-                        (r.stmts, l)
-                    };
+                    let (mut then_body, then_last) =
+                        if Some(then_id) == merge || then_id >= self.blocks.len() {
+                            (Vec::new(), bid)
+                        } else {
+                            let r = self.structure_from(then_id, merge);
+                            let l = r.last.unwrap_or(then_id);
+                            (r.stmts, l)
+                        };
                     let (mut else_body, else_last) = if !has_else || Some(else_id) == merge {
                         (Vec::new(), bid)
                     } else {

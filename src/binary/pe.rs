@@ -94,12 +94,12 @@ impl PeFile {
             } else {
                 (r.u32_le_at(opt + 28)? as u64, opt + 92, opt + 96)
             };
-            let sect_align = r.u32_le_at(opt + (if is64 { 32 } else { 32 }))?;
+            let sect_align = r.u32_le_at(opt + 32)?;
             let file_align = r.u32_le_at(opt + 36)?;
             let size_image = r.u32_le_at(opt + 56)?;
             let size_headers = r.u32_le_at(opt + 60)?;
-            let subsystem_v = r.u16_le_at(opt + (if is64 { 68 } else { 68 }))?;
-            let dll_chars = r.u16_le_at(opt + (if is64 { 70 } else { 70 }))?;
+            let subsystem_v = r.u16_le_at(opt + 68)?;
+            let dll_chars = r.u16_le_at(opt + 70)?;
             let num_rva = r.u32_le_at(num_rva_off)? as usize;
             let max_dirs = (opt_size + opt - dirs_off) / 8;
             let ndir = num_rva.min(max_dirs);

@@ -1,4 +1,4 @@
-/// SHA-512 (FIPS 180-4) implementation.
+//! SHA-512 (FIPS 180-4) implementation.
 
 const H0: [u64; 8] = build_h();
 const K: [u64; 80] = build_k();

@@ -254,9 +254,7 @@ pub fn detect(data: &[u8]) -> Detection {
             ("Mach-O fat (universal), big-endian fat header", true)
         } else if m == [0xBE, 0xBA, 0xFE, 0xCA] {
             ("Mach-O fat (universal), little-endian fat header", true)
-        } else if m == [0xCA, 0xFE, 0xBA, 0xBF] {
-            ("Mach-O fat 64 (universal)", true)
-        } else if m == [0xBF, 0xBA, 0xFE, 0xCA] {
+        } else if m == [0xCA, 0xFE, 0xBA, 0xBF] || m == [0xBF, 0xBA, 0xFE, 0xCA] {
             ("Mach-O fat 64 (universal)", true)
         } else {
             ("", false)

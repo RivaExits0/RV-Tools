@@ -315,8 +315,6 @@ impl ElfFile {
         }
         let shstrtab_base: Option<usize> = if shstrndx != 0 && shstrndx < raw_sections.len() {
             Some(raw_sections[shstrndx].1.offset as usize)
-        } else if shstrndx == 0 && !raw_sections.is_empty() && raw_sections[0].1.sh_type != 8 {
-            None
         } else {
             None
         };

@@ -148,6 +148,7 @@ pub enum Stmt {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[allow(clippy::large_enum_variant)]
 pub enum FlatItem {
     Label(String),
     Stmt(Stmt),
@@ -1111,22 +1112,23 @@ impl Lowerer {
             if let Expr::Reg(recv) = &args[0] {
                 if let Some((origin_var, stmt_idx)) = self.resolve_new_origin(recv) {
                     let ctor_args: Vec<Expr> = args[1..].to_vec();
-                    if let Some(FlatItem::Stmt(Stmt::Assign { dest, expr, ty })) =
-                        self.items.get(stmt_idx).cloned()
+                    if let Some(FlatItem::Stmt(Stmt::Assign {
+                        dest,
+                        expr: Expr::New { java_type, .. },
+                        ty,
+                    })) = self.items.get(stmt_idx).cloned()
                     {
-                        if let Expr::New { java_type, .. } = expr {
-                            self.items[stmt_idx] = FlatItem::Stmt(Stmt::Assign {
-                                dest,
-                                expr: Expr::New {
-                                    java_type,
-                                    args: ctor_args,
-                                },
-                                ty,
-                            });
-                            self.pending_new.remove(&origin_var);
-                            self.last_cmp = None;
-                            return Ok(());
-                        }
+                        self.items[stmt_idx] = FlatItem::Stmt(Stmt::Assign {
+                            dest,
+                            expr: Expr::New {
+                                java_type,
+                                args: ctor_args,
+                            },
+                            ty,
+                        });
+                        self.pending_new.remove(&origin_var);
+                        self.last_cmp = None;
+                        return Ok(());
                     }
                 }
             }
@@ -1269,6 +1271,7 @@ fn unary_expr(mnemonic: &str, src: Expr) -> Expr {
 }
 
 /// Lower smali body items to flat IR.
+#[allow(clippy::type_complexity)]
 pub fn lower_body(
     items: &[BodyItem],
     ctx: &MethodContext,

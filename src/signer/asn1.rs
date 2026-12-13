@@ -1,10 +1,8 @@
 use crate::error::{Result, RvError};
-
 /// Minimal DER (Distinguished Encoding Rules) encoder/decoder.
 ///
 /// Only single-byte tags are supported (all tags used by PKCS#8,
 /// X.509 and PKCS#7 are single-byte). Lengths use definite form.
-
 pub fn encode_length(len: usize, out: &mut Vec<u8>) {
     if len < 0x80 {
         out.push(len as u8);

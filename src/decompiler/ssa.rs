@@ -366,8 +366,8 @@ pub fn rename(cfg: &Cfg, params: &[String]) -> SsaFunction {
         .collect();
 
     let mut children: Vec<Vec<usize>> = vec![Vec::new(); n];
-    for node in 0..n {
-        if let Some(parent) = idom[node] {
+    for (node, parent_opt) in idom.iter().enumerate().take(n) {
+        if let Some(parent) = *parent_opt {
             if parent < n {
                 children[parent].push(node);
             }
@@ -467,7 +467,8 @@ pub fn rename(cfg: &Cfg, params: &[String]) -> SsaFunction {
         &mut visited,
     );
     // unreachable blocks: rename sequentially with fresh stacks from entry params
-    for b in 0..n {
+    let mut b = 0;
+    while b < n {
         if !visited[b] {
             rename_block(
                 b,
@@ -479,12 +480,13 @@ pub fn rename(cfg: &Cfg, params: &[String]) -> SsaFunction {
                 &mut visited,
             );
         }
+        b += 1;
     }
 
     // --- fill phi operands from predecessor end-stacks
-    for b in 0..n {
+    for (b, block) in blocks.iter_mut().enumerate().take(n) {
         let preds = cfg.pred[b].clone();
-        let phi_bases: Vec<String> = blocks[b].phis.iter().map(|p| p.base.clone()).collect();
+        let phi_bases: Vec<String> = block.phis.iter().map(|p| p.base.clone()).collect();
         for (pi, base) in phi_bases.iter().enumerate() {
             let mut ops = Vec::new();
             for pred in &preds {
@@ -494,7 +496,7 @@ pub fn rename(cfg: &Cfg, params: &[String]) -> SsaFunction {
                     .unwrap_or_else(|| format!("{base}_0"));
                 ops.push((*pred, Expr::Reg(ver)));
             }
-            blocks[b].phis[pi].operands = ops;
+            block.phis[pi].operands = ops;
         }
     }
 

@@ -567,6 +567,7 @@ pub fn decompile_class(dex: &DexFile, class_index: usize) -> Result<String> {
                 ret_desc: ret_desc.clone(),
                 param_names: param_names.clone(),
             };
+            #[allow(clippy::type_complexity)]
             let tries_in: Vec<(String, String, Vec<(Option<String>, String)>)> = dis
                 .tries
                 .iter()

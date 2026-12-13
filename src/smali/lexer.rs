@@ -521,12 +521,12 @@ pub fn tokenize(src: &str) -> Result<Vec<Token>> {
                 }
                 while i < chars.len() {
                     let ch = chars[i];
-                    if ch.is_ascii_alphanumeric() || ch == '_' || ch == '.' {
-                        num.push(ch);
-                        i += 1;
-                    } else if (ch == '+' || ch == '-')
-                        && !num.is_empty()
-                        && matches!(num.chars().last(), Some('e' | 'E' | 'p' | 'P'))
+                    if ch.is_ascii_alphanumeric()
+                        || ch == '_'
+                        || ch == '.'
+                        || ((ch == '+' || ch == '-')
+                            && !num.is_empty()
+                            && matches!(num.chars().last(), Some('e' | 'E' | 'p' | 'P')))
                     {
                         num.push(ch);
                         i += 1;

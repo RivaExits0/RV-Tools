@@ -1143,9 +1143,7 @@ fn parse_annotation_body(
         // (See advance logic in parse_annotation_value callers.)
         // NOTE: simplest correct advance: if *idx line is still g's
         // line number, move to next.
-        if *idx < lines.len() && lines[*idx].line == g.line {
-            *idx += 1;
-        } else if *idx < lines.len() && std::ptr::eq(&lines[*idx], g) {
+        if *idx < lines.len() && (lines[*idx].line == g.line || std::ptr::eq(&lines[*idx], g)) {
             *idx += 1;
         }
         // When the value was simple, *idx == element index; when it

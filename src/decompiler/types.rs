@@ -1,4 +1,4 @@
-/// DEX descriptor -> Java type name conversion and small helpers.
+//! DEX descriptor -> Java type name conversion and small helpers.
 
 pub fn descriptor_to_java(desc: &str) -> String {
     if desc.is_empty() {

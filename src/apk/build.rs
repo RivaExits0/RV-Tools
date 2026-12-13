@@ -1908,6 +1908,7 @@ fn assemble_method_code(
     let mut try_items: Vec<(u32, u16, usize)> = Vec::new();
     let mut handlers: Vec<Handler> = Vec::new();
     let mut ranges: Vec<(u32, u32, String, String)> = Vec::new(); // for overlap check, filled below
+    #[allow(clippy::type_complexity)]
     let mut sorted_tries: Vec<(u32, u32, Vec<(u32, u32)>, Option<u32>)> = Vec::new();
     for t in &m.tries {
         let start = *assembled.labels.get(&t.start_label).ok_or_else(|| {

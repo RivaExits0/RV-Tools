@@ -3,7 +3,10 @@ use crate::axml::decoder::decode;
 use crate::dex::DexFile;
 use crate::error::{Result, RvError};
 use crate::smali::disassembler::format_class_smali;
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnpackReport {
@@ -22,7 +25,9 @@ fn safe_target(out_dir: &Path, entry_name: &str) -> Result<PathBuf> {
             "unsafe ZIP entry name '{entry_name}'"
         )));
     }
-    let mut target = out_dir.to_path_buf();
+    let root = std::fs::canonicalize(out_dir)
+        .map_err(|e| RvError::invalid_data(format!("output directory is not accessible: {e}")))?;
+    let mut target = root.clone();
     for comp in entry_name.split('/') {
         match comp {
             "" | "." => {}
@@ -38,10 +43,51 @@ fn safe_target(out_dir: &Path, entry_name: &str) -> Result<PathBuf> {
                     )));
                 }
                 target.push(other);
+                if let Ok(metadata) = std::fs::symlink_metadata(&target) {
+                    if metadata.file_type().is_symlink() {
+                        return Err(RvError::invalid_data(format!(
+                            "ZIP entry '{entry_name}' traverses a symlink"
+                        )));
+                    }
+                }
             }
         }
     }
+    if let Ok(canonical) = std::fs::canonicalize(&target) {
+        if !canonical.starts_with(&root) {
+            return Err(RvError::invalid_data(format!(
+                "ZIP entry '{entry_name}' escapes the output directory"
+            )));
+        }
+    }
     Ok(target)
+}
+
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Write beside the destination and rename into place, so a failed write does
+/// not leave a partially written unpacked file. The caller must have obtained
+/// `path` from `safe_target`.
+fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| RvError::invalid_data("output path has no parent"))?;
+    let nonce = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temp = parent.join(format!(".rv-unpack-{}-{nonce}.tmp", std::process::id()));
+    let result = (|| {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)?;
+        file.write_all(contents)?;
+        file.sync_all()?;
+        std::fs::rename(&temp, path)?;
+        Ok::<(), std::io::Error>(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    result.map_err(RvError::from)
 }
 
 fn smali_relpath(dex_stem: &str, class_desc: &str) -> Result<String> {
@@ -122,7 +168,7 @@ pub fn unpack_apk(apk_data: &[u8], out_dir: &Path) -> Result<UnpackReport> {
                     if let Some(parent) = target.parent() {
                         std::fs::create_dir_all(parent)?;
                     }
-                    std::fs::write(&target, &content)?;
+                    atomic_write(&target, &content)?;
                     continue;
                 }
             }
@@ -131,11 +177,12 @@ pub fn unpack_apk(apk_data: &[u8], out_dir: &Path) -> Result<UnpackReport> {
             let target = safe_target(out_dir, &name)?;
             match decode(&content) {
                 Ok(doc) => {
-                    std::fs::write(&target, doc.to_text())?;
+                    let text = doc.to_text();
+                    atomic_write(&target, text.as_bytes())?;
                     report.manifest_decoded = true;
                 }
                 Err(_) => {
-                    std::fs::write(&target, &content)?;
+                    atomic_write(&target, &content)?;
                 }
             }
             continue;
@@ -144,7 +191,7 @@ pub fn unpack_apk(apk_data: &[u8], out_dir: &Path) -> Result<UnpackReport> {
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(&target, &content)?;
+        atomic_write(&target, &content)?;
     }
 
     let metadata = format!(
@@ -156,7 +203,8 @@ pub fn unpack_apk(apk_data: &[u8], out_dir: &Path) -> Result<UnpackReport> {
         report.manifest_decoded,
         report.total_bytes
     );
-    std::fs::write(out_dir.join("rv-unpack.json"), metadata)?;
+    let metadata_target = safe_target(out_dir, "rv-unpack.json")?;
+    atomic_write(&metadata_target, metadata.as_bytes())?;
     Ok(report)
 }
 
@@ -181,7 +229,7 @@ fn unpack_dex(
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(&target, text)?;
+        atomic_write(&target, text.as_bytes())?;
         written.insert(target);
         count += 1;
     }
@@ -235,6 +283,36 @@ mod tests {
         assert!(safe_target(&dir, "a/../../evil.txt").is_err());
         assert!(safe_target(&dir, "/abs.txt").is_err());
         assert!(safe_target(&dir, "a/b.txt").is_ok());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlink_components_are_rejected() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempdir("symlink1");
+        let outside = tempdir("symlink-outside");
+        symlink(&outside, dir.join("redirect")).unwrap();
+        let apk = write_zip(&[ZipWriteEntry::stored(
+            "redirect/escaped.txt",
+            b"must not be written".to_vec(),
+        )])
+        .unwrap();
+
+        assert!(unpack_apk(&apk, &dir).is_err());
+        assert!(!outside.join("escaped.txt").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&outside);
+    }
+
+    #[test]
+    fn writes_are_atomic_and_leave_no_temp_file() {
+        let dir = tempdir("atomic1");
+        let target = dir.join("out.txt");
+        atomic_write(&target, b"complete").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"complete");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

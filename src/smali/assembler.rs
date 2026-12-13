@@ -34,7 +34,7 @@ pub fn payload_width(p: &Payload) -> Result<usize> {
                 .len()
                 .checked_mul(*width as usize)
                 .ok_or_else(|| RvError::invalid_data("array-data size overflow"))?;
-            (bytes + 1) / 2 + 4
+            bytes.div_ceil(2) + 4
         }
     })
 }
@@ -210,7 +210,7 @@ impl<'a> Encoder<'a> {
                 let a = self.u8_reg(&insn.operands[0], m)?;
                 let v = self.lit(&insn.operands[1], m)?;
                 if op == 0x19 {
-                    let hi = (v >> 48) as i64;
+                    let hi = v >> 48;
                     check_range(hi, -32768, 32767, "high16 literal", m)?;
                     if v != (hi << 48) {
                         return Err(RvError::invalid_data(format!(

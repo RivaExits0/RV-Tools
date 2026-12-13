@@ -496,7 +496,7 @@ mod tests {
         let mut bad = der.clone();
         let last = bad.len() - 1;
         bad[last] ^= 0x01;
-        assert!(ecdsa_verify_der(&key.public, &digest, &bad).unwrap_or(false) == false);
+        assert!(!ecdsa_verify_der(&key.public, &digest, &bad).unwrap_or(false));
     }
 
     #[test]

@@ -310,10 +310,9 @@ fn is_primitive_type(s: &str) -> bool {
 pub fn parse_register(raw: &str) -> Option<Operand> {
     let (is_param, num) = if let Some(rest) = raw.strip_prefix('v') {
         (false, rest)
-    } else if let Some(rest) = raw.strip_prefix('p') {
-        (true, rest)
     } else {
-        return None;
+        let rest = raw.strip_prefix('p')?;
+        (true, rest)
     };
     let n: u32 = num.parse().ok()?;
     Some(if is_param {

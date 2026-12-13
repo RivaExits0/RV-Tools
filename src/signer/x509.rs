@@ -220,7 +220,7 @@ pub fn parse_certificate(der: &[u8]) -> Result<CertInfo> {
     let subject = need(4)?;
     let spki_node = need(5)?;
     let validity_children = validity.children()?;
-    let not_before_text = if validity_children.len() > 0 {
+    let not_before_text = if !validity_children.is_empty() {
         asn1::parse_time_content(validity_children[0].tag, validity_children[0].content)?
     } else {
         String::new()
@@ -307,9 +307,8 @@ mod tests {
         let pos = tampered.len() / 2;
         tampered[pos] ^= 0xFF;
         // parsing may still succeed; signature check must fail (or parse error)
-        match parse_certificate(&tampered) {
-            Ok(i) => assert!(!i.verify_self_signed().unwrap_or(false)),
-            Err(_) => {}
+        if let Ok(i) = parse_certificate(&tampered) {
+            assert!(!i.verify_self_signed().unwrap_or(false))
         }
     }
 

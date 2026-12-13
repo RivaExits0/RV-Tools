@@ -268,10 +268,7 @@ impl MachOFile {
     pub fn dylibs(&self) -> Vec<String> {
         let mut out = Vec::new();
         for cmd in &self.commands {
-            if cmd.cmd == LC_LOAD_DYLIB
-                || cmd.cmd == LC_ID_DYLIB
-                || (cmd.cmd & 0xFFFF_FFFF) == LC_LOAD_WEAK_DYLIB
-            {
+            if cmd.cmd == LC_LOAD_DYLIB || cmd.cmd == LC_ID_DYLIB || cmd.cmd == LC_LOAD_WEAK_DYLIB {
                 let be = !self.little_endian;
                 let name_off = cmd.u32_at(8, be) as usize;
                 if name_off < cmd.bytes.len() {

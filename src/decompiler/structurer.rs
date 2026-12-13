@@ -826,6 +826,11 @@ pub fn structure(
     pair_monitors(s.run())
 }
 
+#[allow(dead_code)]
+fn _phi_unused(p: &Phi) -> usize {
+    p.operands.len()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -859,9 +864,4 @@ mod tests {
         let lone = vec![SStmt::MonitorEnter(Expr::Reg("v1".into()))];
         assert_eq!(pair_monitors(lone).len(), 1);
     }
-}
-
-#[allow(dead_code)]
-fn _phi_unused(p: &Phi) -> usize {
-    p.operands.len()
 }

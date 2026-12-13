@@ -280,7 +280,7 @@ pub fn inflate_with_limit(data: &[u8], limit: usize) -> Result<Vec<u8>> {
                     lit_lengths[i] = 8;
                 }
                 let lit = Huffman::build(&lit_lengths)?;
-                let dist = Huffman::build(&vec![5u8; 30])?;
+                let dist = Huffman::build(&[5u8; 30])?;
                 inflate_block(&mut br, &lit, &dist, &mut out, limit)?;
             }
             2 => {
@@ -966,7 +966,7 @@ mod tests {
         assert_eq!(zip.read_entry("a.txt").unwrap(), b"stored in zip64");
         assert_eq!(zip.read_entry("b.bin").unwrap(), vec![7u8; 5000]);
         assert_eq!(zip.entries()[1].uncompressed_size, 5000);
-        assert_eq!(zip.entries()[1].compressed_size as usize > 0, true);
+        assert!(zip.entries()[1].compressed_size as usize > 0);
     }
 
     #[test]

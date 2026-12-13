@@ -999,7 +999,7 @@ pub fn build_dex(files: &[SmaliFile]) -> Result<Vec<u8>> {
                             )?;
                         }
                     }
-                    BodyItem::Payload(Payload::Packed { targets: _, .. }) => {}
+                    BodyItem::Payload(Payload::Packed { .. }) => {}
                     _ => {}
                 }
             }
@@ -1032,10 +1032,8 @@ pub fn build_dex(files: &[SmaliFile]) -> Result<Vec<u8>> {
                     )?;
                 }
             }
-            for pn in &m.param_names {
-                if let Some(s) = pn {
-                    strings_set.insert(s.clone());
-                }
+            for s in m.param_names.iter().flatten() {
+                strings_set.insert(s.clone());
             }
             for ev in &m.debug_events {
                 match &ev.kind {
@@ -1984,7 +1982,7 @@ fn assemble_method_code(
                 )));
             }
         }
-        prev_end = Some(start + *count as u32);
+        prev_end = Some(start + *count);
         let handler = Handler {
             pairs: pairs.clone(),
             catch_all: *catch_all,

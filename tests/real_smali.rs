@@ -134,7 +134,7 @@ fn roundtrip_dex(
             }
             counter += 1;
             let code = dex.code_for(m).expect("code item");
-            let selected = (counter % stride == 0)
+            let selected = counter.is_multiple_of(stride)
                 || (include_tries && !code.tries.is_empty())
                 || counter <= 20;
             if !selected {

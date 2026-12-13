@@ -331,11 +331,12 @@ pub fn rename(cfg: &Cfg, params: &[String]) -> SsaFunction {
         while let Some(b) = worklist.pop() {
             in_worklist.remove(&b);
             for y in &df[b] {
-                if phi_vars[*y].insert(var.clone()) {
-                    if !defs[*y].contains(var) && !in_worklist.contains(y) {
-                        worklist.push(*y);
-                        in_worklist.insert(*y);
-                    }
+                if phi_vars[*y].insert(var.clone())
+                    && !defs[*y].contains(var)
+                    && !in_worklist.contains(y)
+                {
+                    worklist.push(*y);
+                    in_worklist.insert(*y);
                 }
             }
         }

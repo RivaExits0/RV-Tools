@@ -74,7 +74,7 @@ impl ResourcesTable {
     /// Look up a resource by its 0xPPTTEEEE id.
     pub fn resolve_id(&self, res_id: u32) -> Option<ResolvedEntry> {
         let package_id = (res_id >> 24) & 0xFF;
-        let type_byte = ((res_id >> 16) & 0xFF) as u32;
+        let type_byte = (res_id >> 16) & 0xFF;
         let entry_idx = (res_id & 0xFFFF) as usize;
         for pkg in &self.packages {
             if pkg.id != package_id {

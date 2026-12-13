@@ -22,7 +22,7 @@ pub fn descriptor_to_java(desc: &str) -> String {
                 .strip_prefix('L')
                 .and_then(|s| s.strip_suffix(';'))
                 .unwrap_or(desc);
-            inner.replace('/', ".").replace('$', ".")
+            inner.replace(['/', '$'], ".")
         }
     }
 }

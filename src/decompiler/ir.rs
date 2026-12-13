@@ -961,7 +961,7 @@ impl Lowerer {
                 );
                 Ok(())
             }
-            0xD0..=0xD7 | 0xD8..=0xE2 => {
+            0xD0..=0xE2 => {
                 need(3)?;
                 let dest = self.reg_var(&ops[0])?;
                 let src = self.reg_expr(&ops[1])?;
@@ -1035,9 +1035,9 @@ impl Lowerer {
             if self.pending_new.contains_key(&cur) {
                 return Some((cur.clone(), self.pending_new[&cur]));
             }
-            match self.move_origin.get(&cur) {
-                Some(src) => cur = src.clone(),
-                None => return None,
+            {
+                let src = self.move_origin.get(&cur)?;
+                cur = src.clone()
             }
         }
         None
@@ -1334,12 +1334,14 @@ pub fn lower_body(
             BodyItem::Payload(_) => {}
             BodyItem::Insn(insn) => {
                 // A non-move-result statement cancels invoke fusion.
-                if insn.opcode != 0x0A && insn.opcode != 0x0B && insn.opcode != 0x0C {
-                    if lowerer.pending_invoke.is_some() {
-                        // keep the Invoke stmt; fusion only applies to
-                        // an immediately following move-result
-                        lowerer.pending_invoke = None;
-                    }
+                if insn.opcode != 0x0A
+                    && insn.opcode != 0x0B
+                    && insn.opcode != 0x0C
+                    && lowerer.pending_invoke.is_some()
+                {
+                    // keep the Invoke stmt; fusion only applies to
+                    // an immediately following move-result
+                    lowerer.pending_invoke = None;
                 }
                 lowerer.lower_insn(insn)?;
             }

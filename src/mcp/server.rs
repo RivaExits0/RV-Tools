@@ -76,7 +76,7 @@ fn tools_list() -> Json {
                     k.to_string(),
                     Json::obj(vec![
                         ("type", Json::str(t.to_string())),
-                        ("description", Json::str(format!("{k}"))),
+                        ("description", Json::str(k.to_string())),
                     ]),
                 )
             })

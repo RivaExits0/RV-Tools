@@ -464,7 +464,7 @@ pub fn decompile_class(dex: &DexFile, class_index: usize) -> Result<String> {
         .interfaces
         .iter()
         .filter_map(|i| dex.type_name(*i as u32).ok())
-        .map(|d| types::descriptor_to_java(d))
+        .map(types::descriptor_to_java)
         .collect();
     if !ifaces.is_empty() {
         if is_interface {

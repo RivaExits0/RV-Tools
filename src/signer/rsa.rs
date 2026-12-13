@@ -458,7 +458,7 @@ fn small_primes() -> Vec<u64> {
         if primes
             .iter()
             .take_while(|p| **p * **p <= c)
-            .all(|p| c % p != 0)
+            .all(|p| !c.is_multiple_of(*p))
         {
             primes.push(c);
         }
@@ -564,7 +564,7 @@ pub(crate) fn generate_prime_with(
     if bits < 16 {
         return Err(RvError::invalid_argument("prime bit size too small"));
     }
-    let bytes_len = (bits + 7) / 8;
+    let bytes_len = bits.div_ceil(8);
     for _ in 0..20_000 {
         let mut buf = rng(bytes_len);
         if buf.len() < bytes_len {
@@ -617,13 +617,13 @@ impl RsaPrivateKey {
         }
     }
     pub fn modulus_bytes(&self) -> usize {
-        (self.n.bit_len() + 7) / 8
+        self.n.bit_len().div_ceil(8)
     }
 }
 
 impl RsaPublicKey {
     pub fn modulus_bytes(&self) -> usize {
-        (self.n.bit_len() + 7) / 8
+        self.n.bit_len().div_ceil(8)
     }
 }
 
@@ -635,7 +635,7 @@ fn generate_keypair_with(
     bits: usize,
     rng: &mut dyn FnMut(usize) -> Vec<u8>,
 ) -> Result<RsaPrivateKey> {
-    if !(512..=4096).contains(&bits) || bits % 16 != 0 {
+    if !(512..=4096).contains(&bits) || !bits.is_multiple_of(16) {
         return Err(RvError::invalid_argument(format!(
             "RSA key size {bits} must be a multiple of 16 within 512..=4096"
         )));
@@ -771,7 +771,7 @@ pub fn sign_pss(priv_key: &RsaPrivateKey, digest: &[u8], use_sha512: bool) -> Re
     let salt_len = hlen;
     let mod_bits = priv_key.n.bit_len();
     let em_bits = mod_bits - 1;
-    let em_len = (em_bits + 7) / 8;
+    let em_len = em_bits.div_ceil(8);
     let k = priv_key.modulus_bytes();
     if em_len < hlen + salt_len + 2 {
         return Err(RvError::invalid_data("RSA key too small for PSS encoding"));
@@ -810,7 +810,7 @@ pub fn verify_pss(
 ) -> Result<bool> {
     let mod_bits = pub_key.n.bit_len();
     let em_bits = mod_bits - 1;
-    let em_len = (em_bits + 7) / 8;
+    let em_len = em_bits.div_ceil(8);
     if signature.len() != pub_key.modulus_bytes() || em_len < digest.len() + 2 {
         return Ok(false);
     }

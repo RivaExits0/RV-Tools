@@ -38,7 +38,7 @@ fn bigint_der(v: &BigUint) -> Vec<u8> {
 }
 
 fn rand_below(n: &BigUint) -> BigUint {
-    let bytes = (n.bit_len() + 7) / 8;
+    let bytes = n.bit_len().div_ceil(8);
     loop {
         let cand = BigUint::from_bytes_be(&random_bytes(bytes));
         if cand.cmp_abs(n) == std::cmp::Ordering::Less {
@@ -61,7 +61,7 @@ pub fn generate_dsa_keypair(p_bits: usize, q_bits: usize) -> Result<DsaPrivateKe
         pow2 = pow2.mul(&BigUint::from_u32(2));
     }
     let p = loop {
-        let k_bytes = random_bytes((k_bits + 7) / 8);
+        let k_bytes = random_bytes(k_bits.div_ceil(8));
         let k0 = BigUint::from_bytes_be(&k_bytes);
         // force k >= 2^(k_bits-1) so the product reaches p_bits
         let k = k0.add(&pow2);
@@ -94,7 +94,7 @@ pub fn generate_dsa_keypair(p_bits: usize, q_bits: usize) -> Result<DsaPrivateKe
 
 fn digest_to_z(digest: &[u8], q: &BigUint) -> BigUint {
     // leftmost bits up to q's bit length
-    let qbytes = (q.bit_len() + 7) / 8;
+    let qbytes = q.bit_len().div_ceil(8);
     let take = digest.len().min(qbytes);
     let v = BigUint::from_bytes_be(&digest[..take]);
     // if q bit length is not a multiple of 8, shift right the excess

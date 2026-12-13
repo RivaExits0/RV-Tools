@@ -156,9 +156,7 @@ fn parse_package(data: &[u8], off: usize, size: usize) -> Result<Package> {
                 }
                 let id_byte = data[pos + 8];
                 let entry_count = r.u32_le_at(pos + 12)? as usize;
-                let need = 16usize
-                    .checked_add(entry_count.checked_mul(4).unwrap_or(usize::MAX))
-                    .unwrap_or(usize::MAX);
+                let need = 16usize.saturating_add(entry_count.saturating_mul(4));
                 if need > csize {
                     return Err(RvError::invalid_data(format!(
                         "typeSpec {} entry flags exceed chunk (need {need}, size {csize})",

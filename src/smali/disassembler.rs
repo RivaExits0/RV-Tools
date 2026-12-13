@@ -195,7 +195,7 @@ pub fn disassemble(dex: &DexFile, code: &CodeItem) -> Result<Disassembled> {
                     let data_bytes = count
                         .checked_mul(elem_width as usize)
                         .ok_or_else(|| RvError::invalid_data("array-data size overflow"))?;
-                    let width = (data_bytes + 1) / 2 + 4;
+                    let width = data_bytes.div_ceil(2) + 4;
                     if addr + width > insns.len() {
                         return Err(RvError::truncated(
                             addr * 2,
@@ -256,7 +256,7 @@ pub fn disassemble(dex: &DexFile, code: &CodeItem) -> Result<Disassembled> {
                 addr * 2,
                 width * 2,
                 insns.len() * 2,
-                &format!("instruction {mnemonic} at {addr}"),
+                format!("instruction {mnemonic} at {addr}"),
             ));
         }
         if opcode == 0 && (u0 >> 8) != 0 {

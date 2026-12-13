@@ -163,7 +163,7 @@ fn write_len16(w: &mut Writer, len: u32) {
 
 fn write_len8(w: &mut Writer, len: u32) {
     if len >= 0x80 {
-        w.u8((((len >> 8) as u8) | 0x80) as u8);
+        w.u8(((len >> 8) as u8) | 0x80);
         w.u8((len & 0xFF) as u8);
     } else {
         w.u8(len as u8);

@@ -196,7 +196,7 @@ cargo test --all-targets
 cargo test --release --all-targets
 ```
 
-The suite has 193 unit tests plus real-file integration tests (production DEX/APK samples are detected on disk and skipped when absent), covering byte-exact smali round-trips, the annotation/debug/static-values round-trip over 9,669 classes, sign/verify round-trips across RSA-PSS, ECDSA, DSA and fs-verity, and deterministic malformed-input fuzzing of every parser.
+The suite has 195 unit tests plus real-file integration tests (production DEX/APK samples are detected on disk and skipped when absent), covering byte-exact smali round-trips, the annotation/debug/static-values round-trip over 9,669 classes, sign/verify round-trips across RSA-PSS, ECDSA, DSA and fs-verity, and deterministic malformed-input fuzzing of every parser.
 
 ## Project layout
 
